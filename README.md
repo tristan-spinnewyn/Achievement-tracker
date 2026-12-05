@@ -6,7 +6,7 @@
 [![Rust](https://img.shields.io/badge/Rust-stable-B7410E.svg)](https://www.rust-lang.org/)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4-38B2AC.svg)](https://tailwindcss.com/)
-[![Vitest](https://img.shields.io/badge/Tests-59%20passed-green.svg)](https://vitest.dev/)
+[![CI](https://github.com/tristan-spinnewyn/Achievement-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tristan-spinnewyn/Achievement-tracker/actions/workflows/ci.yml)
 [![FFXIV Patch](https://img.shields.io/badge/FFXIV%20Patch-7.56%20Dawntrail-purple.svg)](https://na.finalfantasyxiv.com/)
 
 A modern, fast, and **100% local** desktop application designed for **Final Fantasy XIV** players to track, prioritize, and manage achievements, item collections, daily/weekly routines, and the new **Beastmaster Bestiary (Patch 7.56)**.
