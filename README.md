@@ -1,11 +1,11 @@
 # 🏆 FFXIV Achievement Tracker
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.0-blue.svg)](https://www.typescriptlang.org/)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB.svg)](https://tauri.app/)
 [![Rust](https://img.shields.io/badge/Rust-stable-B7410E.svg)](https://www.rust-lang.org/)
-[![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4-38B2AC.svg)](https://tailwindcss.com/)
+[![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-4-38B2AC.svg)](https://tailwindcss.com/)
 [![CI](https://github.com/tristan-spinnewyn/Achievement-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tristan-spinnewyn/Achievement-tracker/actions/workflows/ci.yml)
 [![FFXIV Patch](https://img.shields.io/badge/FFXIV%20Patch-7.56%20Dawntrail-purple.svg)](https://na.finalfantasyxiv.com/)
 
@@ -140,7 +140,7 @@ The installer is signed for the Tauri updater with the key stored in the `TAURI_
 ## 🏗️ Tech Stack
 
 - **Framework**: [Tauri 2](https://tauri.app/), with a [Rust](https://www.rust-lang.org/) backend (data, Lodestone sync, catalogs, updates) and a [Vite](https://vite.dev/) front-end
-- **Frontend / UI**: [React 18](https://react.dev/), [TypeScript](https://www.typescriptlang.org/), [Tailwind CSS](https://tailwindcss.com/)
+- **Frontend / UI**: [React 19](https://react.dev/), [TypeScript](https://www.typescriptlang.org/), [Tailwind CSS](https://tailwindcss.com/)
 - **State Management**: [Zustand](https://github.com/pmndrs/zustand)
 - **Tables & Virtualization**: [@tanstack/react-table](https://tanstack.com/table) & [@tanstack/react-virtual](https://tanstack.com/virtual)
 - **Drag and Drop**: [@dnd-kit](https://dndkit.com/)
