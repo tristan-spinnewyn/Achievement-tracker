@@ -20,7 +20,7 @@ use crate::net::network::Network;
 use crate::repo::collections::apply_lodestone_collection;
 use crate::repo::error::RepoResult;
 use crate::repo::settings::add_sync_log;
-use crate::services::lodestone::{character_url, extract_character_id, fetch_lodestone_text};
+use crate::services::lodestone::{character_url, configured_character, fetch_lodestone_text};
 use crate::shared::timestamps::iso_timestamp;
 use crate::state::AppState;
 pub use parsing::{decode_entities, tooltip_hashes, tooltip_name};
@@ -158,17 +158,7 @@ pub async fn sync_collection(
             "Cette collection n'est pas synchronisable depuis le Lodestone.",
         );
     }
-    let (character_id, region) = {
-        let store = state.store();
-        let settings = &store.user.settings;
-        (
-            settings
-                .lodestone_character_id
-                .as_deref()
-                .and_then(extract_character_id),
-            settings.region,
-        )
-    };
+    let (character_id, region) = configured_character(state);
     let Some(character_id) = character_id else {
         return record_failure(
             state,

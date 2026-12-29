@@ -59,7 +59,19 @@ async fn follows_the_pagination_and_builds_kinds_categories_and_patches() {
     server
         .mock("GET", "/collect/achievements")
         .match_query(Matcher::UrlEncoded("limit".into(), "10000".into()))
-        .with_body(json!({ "results": [{ "id": 1, "patch": "7.1" }, { "id": 3 }] }).to_string())
+        .with_body(
+            json!({ "results": [
+                {
+                    "id": 1,
+                    "patch": "7.1",
+                    "isSeasonal": true,
+                    "seasonalEvent": "Moonfire Faire",
+                    "seasonalEndDate": "2026-08-26"
+                },
+                { "id": 3 }
+            ] })
+            .to_string(),
+        )
         .create_async()
         .await;
 
@@ -85,7 +97,11 @@ async fn follows_the_pagination_and_builds_kinds_categories_and_patches() {
     assert_eq!(alpha.icon_path.as_deref(), Some("ui/icon/1.tex"));
     assert_eq!(alpha.description, "desc 1");
     assert_eq!(alpha.patch.as_deref(), Some("7.1"));
+    assert_eq!(alpha.is_seasonal, Some(true));
+    assert_eq!(alpha.seasonal_event.as_deref(), Some("Moonfire Faire"));
+    assert_eq!(alpha.seasonal_end_date.as_deref(), Some("2026-08-26"));
     assert_eq!(catalog.achievements[1].patch, None);
+    assert_eq!(catalog.achievements[1].is_seasonal, None);
     // Categories sorted by their order (8 for category 2, 9 for category 1).
     assert_eq!(
         catalog.categories.iter().map(|c| c.id).collect::<Vec<_>>(),
