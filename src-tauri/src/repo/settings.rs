@@ -8,7 +8,7 @@ use crate::models::user::SyncLogEntry;
 use crate::sanitize::settings::sanitize_settings;
 use crate::store::Store;
 
-const MAX_SYNC_LOG: usize = 50;
+pub const MAX_SYNC_LOG: usize = 50;
 
 /// Applies the valid keys of an untrusted partial update and saves.
 pub fn update_settings(store: &mut Store, partial: &Value) -> RepoResult<Settings> {

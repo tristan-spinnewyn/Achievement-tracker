@@ -5,6 +5,7 @@ use serde_json::{Map, Value};
 use super::error::RepoResult;
 use super::meta::{check_achievement_id, check_priority, ensure_meta};
 use crate::models::user::{Priority, Progress, UndoableAction, UserData};
+use crate::sanitize::primitives::nullable_string;
 use crate::store::Store;
 
 pub const MAX_HISTORY: usize = 50;
@@ -91,15 +92,6 @@ fn restore_action_state(user: &mut UserData, data: &Map<String, Value>, id: u32)
         } else {
             user.tags_by_achievement.insert(key, tags);
         }
-    }
-}
-
-/// `Some(None)` for null, `Some(Some(s))` for a string, None otherwise.
-fn nullable_string(value: Option<&Value>) -> Option<Option<String>> {
-    match value? {
-        Value::Null => Some(None),
-        Value::String(s) => Some(Some(s.clone())),
-        _ => None,
     }
 }
 

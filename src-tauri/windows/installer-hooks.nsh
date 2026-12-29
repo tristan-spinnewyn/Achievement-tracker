@@ -19,6 +19,7 @@
   ReadRegStr $R1 HKCU "Software\${ELECTRON_APP_GUID}" "InstallLocation"
   ${If} $R0 != ""
   ${AndIf} $R1 != ""
+  ${AndIf} ${FileExists} "$R1\${ELECTRON_UNINSTALLER}"
     DetailPrint "Removing the Electron version of ${PRODUCTNAME}..."
     ; `_?=` runs the uninstaller from its folder, so ExecWait waits for it.
     ; Without --delete-app-data, the Electron uninstaller keeps the app data.

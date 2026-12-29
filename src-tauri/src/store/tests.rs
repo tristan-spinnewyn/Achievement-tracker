@@ -166,6 +166,17 @@ fn load_ignores_a_documents_mirror_that_is_not_a_backup() {
 }
 
 #[test]
+fn load_ignores_an_oversized_documents_mirror() {
+    let d = dirs();
+    write_json(
+        &d.paths.documents_backup().unwrap(),
+        &json!({ "progress": { "1": { "achievementId": 1, "completed": true } } }),
+    );
+
+    assert_eq!(restore_documents_mirror_bounded(&d.paths, 10), None);
+}
+
+#[test]
 fn load_fails_when_the_data_folder_cannot_be_created() {
     let d = dirs();
     fs::create_dir_all(d.paths.data_dir.parent().unwrap()).unwrap();

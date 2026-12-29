@@ -6,9 +6,16 @@ use std::collections::BTreeMap;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
-use super::primitives::{is_achievement_id, is_collection_key, is_numeric_key, is_safe_icon_path};
+use super::primitives::{
+    is_achievement_id, is_collection_key, is_numeric_key, is_safe_icon_path, MAX_TEXT_LENGTH,
+};
 use crate::models::settings::Settings;
-use crate::models::user::{RecurringTask, UndoableAction, UserData};
+use crate::models::user::{RecurringTask, UndoableAction, UserData, UserMeta};
+use crate::repo::history::MAX_HISTORY;
+use crate::repo::meta::MAX_PRIORITY;
+use crate::repo::settings::MAX_SYNC_LOG;
+
+pub const MAX_TAGS_PER_ACHIEVEMENT: usize = 100;
 
 /// What to do with a section whose container has the wrong type.
 #[derive(Clone, Copy, PartialEq)]
@@ -58,7 +65,7 @@ fn parse_user(raw: &Map<String, Value>, mode: Mode) -> Result<UserData, InvalidS
         user.progress = v;
     }
     if let Some(v) = read(section("userMeta"), mode, |v| {
-        record(v, is_numeric_key, object_as)
+        record(v, is_numeric_key, user_meta)
     })? {
         user.user_meta = v;
     }
@@ -73,23 +80,36 @@ fn parse_user(raw: &Map<String, Value>, mode: Mode) -> Result<UserData, InvalidS
         user.collections = v;
     }
     if let Some(v) = read(section("collectionHashCache"), mode, |v| {
-        record(v, is_collection_key, |v| v.as_str().map(str::to_owned))
+        record(v, is_collection_key, |v| {
+            v.as_str()
+                .filter(|s| s.chars().count() <= MAX_TEXT_LENGTH)
+                .map(str::to_owned)
+        })
     })? {
         user.collection_hash_cache = v;
     }
-    if let Some(v) = read(section("syncLog"), mode, |v| list(v, object_as))? {
+    if let Some(mut v) = read(section("syncLog"), mode, |v| list(v, object_as))? {
+        v.truncate(MAX_SYNC_LOG);
         user.sync_log = v;
     }
     if let Some(v) = read(section("undoStack"), mode, |v| list(v, undo_action))? {
-        user.undo_stack = v;
+        user.undo_stack = keep_latest(v, MAX_HISTORY);
     }
     if let Some(v) = read(section("redoStack"), mode, |v| list(v, undo_action))? {
-        user.redo_stack = v;
+        user.redo_stack = keep_latest(v, MAX_HISTORY);
     }
     if let Some(v) = read(section("recurringTasks"), mode, |v| list(v, recurring_task))? {
         user.recurring_tasks = v;
     }
     Ok(user)
+}
+
+fn keep_latest<T>(mut items: Vec<T>, max: usize) -> Vec<T> {
+    if items.len() > max {
+        let drop_count = items.len() - max;
+        items.drain(..drop_count);
+    }
+    items
 }
 
 /// Reads one section: `Ok(None)` when absent (or wrong-shaped in lenient mode).
@@ -136,12 +156,29 @@ fn object_as<T: DeserializeOwned>(value: &Value) -> Option<T> {
         .flatten()
 }
 
+fn user_meta(value: &Value) -> Option<UserMeta> {
+    let mut meta: UserMeta = object_as(value)?;
+    if meta.priority > MAX_PRIORITY {
+        meta.priority = 0;
+    }
+    meta.note = meta.note.filter(|s| s.chars().count() <= MAX_TEXT_LENGTH);
+    meta.deadline = meta
+        .deadline
+        .filter(|s| s.chars().count() <= MAX_TEXT_LENGTH);
+    Some(meta)
+}
+
 /// The string items of an array, None if there are none.
 fn string_tags(value: &Value) -> Option<Vec<String>> {
     let tags: Vec<String> = value
         .as_array()?
         .iter()
-        .filter_map(|t| t.as_str().map(str::to_owned))
+        .filter_map(|t| {
+            t.as_str()
+                .filter(|s| s.chars().count() <= MAX_TEXT_LENGTH)
+                .map(str::to_owned)
+        })
+        .take(MAX_TAGS_PER_ACHIEVEMENT)
         .collect();
     (!tags.is_empty()).then_some(tags)
 }
@@ -155,6 +192,9 @@ fn undo_action(value: &Value) -> Option<UndoableAction> {
 fn recurring_task(value: &Value) -> Option<RecurringTask> {
     let has_identity = value.get("id")?.is_string() && value.get("name")?.is_string();
     let mut task: RecurringTask = has_identity.then(|| object_as(value)).flatten()?;
+    if task.id.chars().count() > MAX_TEXT_LENGTH || task.name.chars().count() > MAX_TEXT_LENGTH {
+        return None;
+    }
     task.icon_path = task.icon_path.filter(|p| is_safe_icon_path(p));
     Some(task)
 }

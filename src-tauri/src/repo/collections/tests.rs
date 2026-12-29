@@ -136,3 +136,16 @@ fn an_empty_store_has_no_collections() {
     assert!(pending_by_type(&t.store).values().all(|n| *n == 0));
     assert!(collection_patches(&t.store, Mount).is_empty());
 }
+
+#[test]
+fn a_lodestone_collection_item_cannot_be_unchecked_manually() {
+    let mut t = sample_store();
+    let s = &mut t.store;
+    apply_lodestone_collection(s, Mount, &["Monture 2".into()], now()).unwrap();
+    assert_eq!(s.user.collections["mount:2"].source, SyncSource::Lodestone);
+
+    set_collection_owned(s, Mount, 2, false, now()).unwrap();
+
+    assert!(s.user.collections["mount:2"].owned);
+    assert_eq!(s.user.collections["mount:2"].source, SyncSource::Lodestone);
+}
