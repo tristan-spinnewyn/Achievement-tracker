@@ -23,6 +23,10 @@ function makeApi() {
       setDeadline: ok(true)
     },
     collections: { pending: ok({ mount: 1 }) },
+    history: {
+      undo: ok(true),
+      redo: ok(true)
+    },
     difficulty: {
       all: ok([{ id: 1, score: 10, level: 'easy' }]),
       stats: ok({ total: 1, byLevel: {}, averageScore: 10, hardest: null, easiest: null })
@@ -192,5 +196,25 @@ describe('useStore: actions', () => {
     expect(api.recurring.list).toHaveBeenCalledTimes(3)
     await s.loadRecurring()
     expect(useStore.getState().recurring).toEqual([{ id: 'r1' }])
+  })
+
+  it('undo and redo refresh store state only when history changed', async () => {
+    const { useStore } = await load()
+    await useStore.getState().undo()
+    expect(api.history.undo).toHaveBeenCalledTimes(1)
+    expect(api.achievements.list).toHaveBeenCalledTimes(1)
+    expect(api.meta.tags).toHaveBeenCalledTimes(1)
+
+    api.history.redo.mockResolvedValueOnce(false)
+    await useStore.getState().redo()
+    expect(api.history.redo).toHaveBeenCalledTimes(1)
+    expect(api.achievements.list).toHaveBeenCalledTimes(1)
+  })
+
+  it('captures IPC errors from mutation actions into store.error', async () => {
+    const { useStore } = await load()
+    api.achievements.setPriority.mockRejectedValueOnce(new Error('disk full'))
+    await useStore.getState().setPriority(1, 2)
+    expect(useStore.getState().error).toContain('disk full')
   })
 })

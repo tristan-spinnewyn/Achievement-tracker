@@ -1,5 +1,5 @@
 import type { CollectionItemRow } from '@shared/types'
-import { iconUrl } from '../../lib/icons'
+import AppIcon from '../../components/AppIcon'
 import { collectionExternalUrl } from '../../lib/external'
 import { isLocked } from './shared'
 
@@ -12,19 +12,12 @@ export default function DetailPanel({
   onClose: () => void
   onToggle: (r: CollectionItemRow) => void
 }) {
-  const url = iconUrl(row.iconPath)
   const locked = isLocked(row)
   return (
     <aside className="flex w-80 shrink-0 flex-col border-l border-slate-800 bg-slate-950">
       <div className="flex items-start justify-between gap-2 border-b border-slate-800 p-4">
         <div className="flex items-center gap-3">
-          {url && (
-            <img
-              src={url}
-              className="h-12 w-12 rounded"
-              onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
-            />
-          )}
+          <AppIcon path={row.iconPath} className="h-12 w-12 rounded" />
           <div>
             <h3 className="font-semibold leading-tight">{row.name}</h3>
             {row.patch && <span className="font-mono text-xs text-slate-400">Patch {row.patch}</span>}

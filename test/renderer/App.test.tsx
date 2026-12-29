@@ -26,6 +26,8 @@ function setup(over: Record<string, unknown> = {}) {
   const actions = {
     init: vi.fn(async () => {}),
     refreshCollectionPending: vi.fn(async () => {}),
+    undo: vi.fn(async () => {}),
+    redo: vi.fn(async () => {}),
     select: vi.fn(),
     setView: vi.fn((view) => useStore.setState({ view })),
     error: null,
@@ -116,10 +118,28 @@ describe('App', () => {
     key('Escape')
     expect(a.select).toHaveBeenCalledWith(null)
     key('z', { ctrlKey: true })
-    expect(api().history.undo).toHaveBeenCalledTimes(1)
+    expect(a.undo).toHaveBeenCalledTimes(1)
     key('y', { ctrlKey: true })
     key('z', { ctrlKey: true, shiftKey: true })
-    expect(api().history.redo).toHaveBeenCalledTimes(2)
+    expect(a.redo).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not hijack undo, redo or view shortcuts while typing in an input or textarea', async () => {
+    const a = setup()
+    render(
+      <>
+        <textarea data-testid="note" />
+        <App />
+      </>
+    )
+    await act(async () => {})
+    const note = screen.getByTestId('note')
+    fireEvent.keyDown(note, { key: 'z', ctrlKey: true })
+    fireEvent.keyDown(note, { key: 'y', ctrlKey: true })
+    fireEvent.keyDown(note, { key: '1', ctrlKey: true })
+    expect(a.undo).not.toHaveBeenCalled()
+    expect(a.redo).not.toHaveBeenCalled()
+    expect(a.setView).not.toHaveBeenCalled()
   })
 
   it('ignores the search shortcut when no search bar is shown', async () => {

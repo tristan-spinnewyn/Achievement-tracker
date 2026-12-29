@@ -1,24 +1,27 @@
+import { COLLECTION_DEFINITIONS } from '@shared/collections'
 import { isDoneThisPeriod } from '@shared/resets'
+import type { CollectionType } from '@shared/types'
 import { useStore, type View } from '../store/useStore'
 
-const items: { id: View; label: string; icon: string }[] = [
+interface NavItem {
+  id: View
+  label: string
+  icon: string
+  collectionType?: CollectionType
+}
+
+const items: NavItem[] = [
   { id: 'dashboard', label: 'Tableau de bord', icon: '📊' },
   { id: 'achievements', label: 'Hauts faits', icon: '🏆' },
   { id: 'newpatch', label: 'Nouveautés', icon: '✨' },
   { id: 'focus', label: 'Focus', icon: '🎯' },
   { id: 'recurring', label: 'Quotidiens', icon: '🔁' },
-  { id: 'mounts', label: 'Montures', icon: '🐎' },
-  { id: 'minions', label: 'Mascottes', icon: '🐾' },
-  { id: 'orchestrion', label: 'Orchestrion', icon: '🎵' },
-  { id: 'emotes', label: 'Emotes', icon: '😄' },
-  { id: 'faceaccessories', label: 'Accessoires de visage', icon: '👓' },
-  { id: 'fashion', label: 'Accessoires de mode', icon: '🕶️' },
-  { id: 'hairstyles', label: 'Coiffures', icon: '💇' },
-  { id: 'bardings', label: 'Bardes', icon: '🛡️' },
-  { id: 'titles', label: 'Titres', icon: '🎖️' },
-  { id: 'bluemagic', label: 'Magie bleue', icon: '🔵' },
-  { id: 'beasts', label: 'Bestiaire (Dresseur)', icon: '🦁' },
-  { id: 'tripletriad', label: 'Triple Triade', icon: '🃏' },
+  ...COLLECTION_DEFINITIONS.map((c) => ({
+    id: c.view,
+    label: c.label,
+    icon: c.icon,
+    collectionType: c.type
+  })),
   { id: 'suggestions', label: 'Suggestions', icon: '💡' },
   { id: 'settings', label: 'Paramètres', icon: '⚙️' }
 ]
@@ -30,21 +33,6 @@ export default function Sidebar() {
   const recurring = useStore((s) => s.recurring)
   const newPatchPending = useStore((s) => s.newPatchPending)
   const collectionPending = useStore((s) => s.collectionPending)
-
-  const collectionBadge: Record<string, number> = {
-    mounts: collectionPending.mount,
-    minions: collectionPending.minion,
-    orchestrion: collectionPending.orchestrion,
-    emotes: collectionPending.emote,
-    fashion: collectionPending.fashion,
-    hairstyles: collectionPending.hairstyle,
-    bardings: collectionPending.barding,
-    titles: collectionPending.title,
-    faceaccessories: collectionPending.faceaccessory,
-    bluemagic: collectionPending.spell,
-    beasts: collectionPending.beast,
-    tripletriad: collectionPending.tripletriad
-  }
 
   const pendingRecurring = recurring.filter(
     (t) => !isDoneThisPeriod(t.type, t.lastCompletedAt)
@@ -60,33 +48,36 @@ export default function Sidebar() {
         </h1>
       </div>
       <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-2">
-        {items.map((it) => (
-          <button
-            key={it.id}
-            onClick={() => setView(it.id)}
-            className={`flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm transition-colors ${
-              view === it.id ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/50'
-            }`}
-          >
-            <span>{it.icon}</span>
-            <span className="flex-1">{it.label}</span>
-            {it.id === 'recurring' && pendingRecurring > 0 && (
-              <span className="rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-slate-900">
-                {pendingRecurring}
-              </span>
-            )}
-            {it.id === 'newpatch' && newPatchPending > 0 && (
-              <span className="rounded-full bg-sky-500 px-1.5 text-xs font-semibold text-slate-900">
-                {newPatchPending}
-              </span>
-            )}
-            {collectionBadge[it.id] > 0 && (
-              <span className="rounded-full bg-sky-500 px-1.5 text-xs font-semibold text-slate-900">
-                {collectionBadge[it.id]}
-              </span>
-            )}
-          </button>
-        ))}
+        {items.map((it) => {
+          const collectionCount = it.collectionType ? collectionPending[it.collectionType] : 0
+          return (
+            <button
+              key={it.id}
+              onClick={() => setView(it.id)}
+              className={`flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm transition-colors ${
+                view === it.id ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/50'
+              }`}
+            >
+              <span>{it.icon}</span>
+              <span className="flex-1">{it.label}</span>
+              {it.id === 'recurring' && pendingRecurring > 0 && (
+                <span className="rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-slate-900">
+                  {pendingRecurring}
+                </span>
+              )}
+              {it.id === 'newpatch' && newPatchPending > 0 && (
+                <span className="rounded-full bg-sky-500 px-1.5 text-xs font-semibold text-slate-900">
+                  {newPatchPending}
+                </span>
+              )}
+              {collectionCount > 0 && (
+                <span className="rounded-full bg-sky-500 px-1.5 text-xs font-semibold text-slate-900">
+                  {collectionCount}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </nav>
       {status && (
         <div className="border-t border-slate-800 px-4 py-3 text-xs text-slate-500">

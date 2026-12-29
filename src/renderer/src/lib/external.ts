@@ -1,24 +1,12 @@
+import { COLLECTION_BY_TYPE } from '@shared/collections'
 import type { CollectionType } from '@shared/types'
-
-const COLLECT_PATH: Partial<Record<CollectionType, string>> = {
-  mount: 'mounts',
-  minion: 'minions',
-  orchestrion: 'orchestrions',
-  emote: 'emotes',
-  fashion: 'fashions',
-  hairstyle: 'hairstyles',
-  barding: 'bardings',
-  title: 'titles',
-  spell: 'spells',
-  beast: 'beasts'
-}
 
 const wikiSearch = (name: string): string =>
   `https://ffxiv.gamerescape.com/w/index.php?search=${encodeURIComponent(name)}`
 
 /** External link for a collection item (FFXIV Collect when available, otherwise a wiki search). */
 export function collectionExternalUrl(type: CollectionType, id: number, name: string): string {
-  const p = COLLECT_PATH[type]
+  const p = COLLECTION_BY_TYPE[type]?.collectPath
   return p ? `https://ffxivcollect.com/${p}/${id}` : wikiSearch(name)
 }
 

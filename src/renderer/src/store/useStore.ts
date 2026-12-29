@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { emptyCollectionCounts, type CollectionView } from '@shared/collections'
 import type {
   AchievementCategory,
   AchievementDifficulty,
@@ -7,7 +8,7 @@ import type {
   AchievementRow,
   CatalogStatus,
   CollectionType,
-  DifficultyLevel,
+  DifficultyStats,
   Priority,
   RecurringTask,
   RecurringType
@@ -19,18 +20,7 @@ export type View =
   | 'newpatch'
   | 'focus'
   | 'recurring'
-  | 'mounts'
-  | 'minions'
-  | 'orchestrion'
-  | 'emotes'
-  | 'fashion'
-  | 'hairstyles'
-  | 'bardings'
-  | 'titles'
-  | 'faceaccessories'
-  | 'bluemagic'
-  | 'beasts'
-  | 'tripletriad'
+  | CollectionView
   | 'suggestions'
   | 'settings'
 
@@ -72,13 +62,7 @@ interface State {
 
   // Difficulty
   difficulties: Map<number, AchievementDifficulty>
-  difficultyStats: {
-    total: number
-    byLevel: Record<DifficultyLevel, number>
-    averageScore: number
-    hardest: { id: number; name: string; score: number } | null
-    easiest: { id: number; name: string; score: number } | null
-  } | null
+  difficultyStats: DifficultyStats | null
 
   init: () => Promise<void>
   loadRows: () => Promise<void>
@@ -96,6 +80,8 @@ interface State {
   setNote: (id: number, note: string | null) => Promise<void>
   setTags: (id: number, tags: string[]) => Promise<void>
   setDeadline: (id: number, deadline: string | null) => Promise<void>
+  undo: () => Promise<void>
+  redo: () => Promise<void>
 
   loadRecurring: () => Promise<void>
   addRecurring: (input: {
@@ -120,7 +106,24 @@ function initialView(): View {
   return 'achievements'
 }
 
-export const useStore = create<State>()((set, get) => ({
+export const useStore = create<State>()((set, get) => {
+  const runMutation = async (fn: () => Promise<void>) => {
+    try {
+      await fn()
+    } catch (e) {
+      set({ error: String(e) })
+    }
+  }
+
+  const refreshAfterHistory = async () => {
+    await get().loadRows()
+    await get().refreshStatus()
+    await get().refreshNewPatch()
+    await get().refreshTags()
+    await get().loadRecurring()
+  }
+
+  return {
   view: initialView(),
   setView: (v) => {
     try {
@@ -150,20 +153,7 @@ export const useStore = create<State>()((set, get) => ({
 
   recurring: [],
   newPatchPending: 0,
-  collectionPending: {
-    mount: 0,
-    minion: 0,
-    orchestrion: 0,
-    emote: 0,
-    fashion: 0,
-    hairstyle: 0,
-    barding: 0,
-    title: 0,
-    faceaccessory: 0,
-    spell: 0,
-    tripletriad: 0,
-    beast: 0
-  },
+  collectionPending: emptyCollectionCounts(),
 
   init: async () => {
     try {
@@ -246,56 +236,76 @@ export const useStore = create<State>()((set, get) => ({
     get().loadRows()
   },
 
-  toggleCompletion: async (row) => {
-    await window.api.achievements.setCompletion(row.id, !row.completed)
-    await get().loadRows()
-    await get().refreshStatus()
-    await get().refreshNewPatch()
-    await get().loadRecurring()
-  },
+  toggleCompletion: (row) =>
+    runMutation(async () => {
+      await window.api.achievements.setCompletion(row.id, !row.completed)
+      await get().loadRows()
+      await get().refreshStatus()
+      await get().refreshNewPatch()
+      await get().loadRecurring()
+    }),
 
-  setPriority: async (id, priority) => {
-    await window.api.achievements.setPriority(id, priority)
-    await get().loadRows()
-  },
+  setPriority: (id, priority) =>
+    runMutation(async () => {
+      await window.api.achievements.setPriority(id, priority)
+      await get().loadRows()
+    }),
 
-  setFocus: async (id, inFocus) => {
-    await window.api.achievements.setFocus(id, inFocus)
-    await get().loadRows()
-  },
+  setFocus: (id, inFocus) =>
+    runMutation(async () => {
+      await window.api.achievements.setFocus(id, inFocus)
+      await get().loadRows()
+    }),
 
-  setNote: async (id, note) => {
-    await window.api.achievements.setNote(id, note)
-    await get().loadRows()
-  },
+  setNote: (id, note) =>
+    runMutation(async () => {
+      await window.api.achievements.setNote(id, note)
+      await get().loadRows()
+    }),
 
-  setTags: async (id, tags) => {
-    await window.api.achievements.setTags(id, tags)
-    await get().loadRows()
-    await get().refreshTags()
-  },
+  setTags: (id, tags) =>
+    runMutation(async () => {
+      await window.api.achievements.setTags(id, tags)
+      await get().loadRows()
+      await get().refreshTags()
+    }),
 
-  setDeadline: async (id, deadline) => {
-    await window.api.achievements.setDeadline(id, deadline)
-    await get().loadRows()
-  },
+  setDeadline: (id, deadline) =>
+    runMutation(async () => {
+      await window.api.achievements.setDeadline(id, deadline)
+      await get().loadRows()
+    }),
+
+  undo: () =>
+    runMutation(async () => {
+      if (await window.api.history.undo()) await refreshAfterHistory()
+    }),
+
+  redo: () =>
+    runMutation(async () => {
+      if (await window.api.history.redo()) await refreshAfterHistory()
+    }),
 
   loadRecurring: async () => {
     set({ recurring: await window.api.recurring.list() })
   },
 
-  addRecurring: async (input) => {
-    await window.api.recurring.add(input)
-    await get().loadRecurring()
-  },
+  addRecurring: (input) =>
+    runMutation(async () => {
+      await window.api.recurring.add(input)
+      await get().loadRecurring()
+    }),
 
-  deleteRecurring: async (id) => {
-    await window.api.recurring.delete(id)
-    await get().loadRecurring()
-  },
+  deleteRecurring: (id) =>
+    runMutation(async () => {
+      await window.api.recurring.delete(id)
+      await get().loadRecurring()
+    }),
 
-  setRecurringDone: async (id, done) => {
-    await window.api.recurring.setDone(id, done)
-    await get().loadRecurring()
+  setRecurringDone: (id, done) =>
+    runMutation(async () => {
+      await window.api.recurring.setDone(id, done)
+      await get().loadRecurring()
+    })
   }
-}))
+})

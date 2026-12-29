@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { SortField } from '@shared/types'
 import { useStore } from '../store/useStore'
-import { iconUrl } from '../lib/icons'
+import AppIcon from './AppIcon'
 import { PRIORITY_DOT, PRIORITY_SHORT, PRIORITY_TEXT, nextPriority } from '../lib/priority'
 import { DifficultyBadge } from './DifficultyBadge'
 
@@ -25,7 +25,6 @@ const columns: { key: string; label: string; sort?: SortField }[] = [
 export default function AchievementsTable() {
   const rows = useStore((s) => s.rows)
   const filter = useStore((s) => s.filter)
-  const difficulties = useStore((s) => s.difficulties)
   const setFilter = useStore((s) => s.setFilter)
   const toggleCompletion = useStore((s) => s.toggleCompletion)
   const setPriority = useStore((s) => s.setPriority)
@@ -71,7 +70,6 @@ export default function AchievementsTable() {
         <div style={{ height: `${virtualizer.getTotalSize()}px`, position: 'relative' }}>
           {virtualizer.getVirtualItems().map((vi) => {
             const r = rows[vi.index]
-            const url = iconUrl(r.iconPath)
             return (
               <div
                 key={r.id}
@@ -101,16 +99,7 @@ export default function AchievementsTable() {
                   onClick={() => select(r.id)}
                   className="flex min-w-0 items-center gap-2 pr-2 text-left"
                 >
-                  {url && (
-                    <img
-                      src={url}
-                      loading="lazy"
-                      className="h-7 w-7 shrink-0 rounded"
-                      onError={(e) => {
-                        e.currentTarget.style.visibility = 'hidden'
-                      }}
-                    />
-                  )}
+                  <AppIcon path={r.iconPath} lazy className="h-7 w-7 shrink-0 rounded" />
                   <div className="min-w-0">
                     <div className="truncate font-medium text-slate-100">{r.name}</div>
                     <div className="truncate text-xs text-slate-500">{r.description}</div>

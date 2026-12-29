@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react'
+import { DIFFICULTY_LEVELS } from '@shared/difficulty'
 import type { AchievementStatus, DifficultyLevel, SortField } from '@shared/types'
 import { useStore } from '../store/useStore'
 
+const SEARCH_DEBOUNCE_MS = 200
 const ctrl = 'rounded bg-slate-800 px-2 py-1.5 text-sm text-slate-200 outline-none focus:ring-1 focus:ring-emerald-500'
 
 const SORT_OPTIONS: { value: SortField; label: string }[] = [
@@ -20,6 +23,17 @@ export default function FilterBar() {
   const categories = useStore((s) => s.categories)
   const setFilter = useStore((s) => s.setFilter)
   const resetFilter = useStore((s) => s.resetFilter)
+  const [searchDraft, setSearchDraft] = useState(filter.search ?? '')
+
+  useEffect(() => {
+    setSearchDraft(filter.search ?? '')
+  }, [filter.search])
+
+  useEffect(() => {
+    if (searchDraft === (filter.search ?? '')) return
+    const id = setTimeout(() => setFilter({ search: searchDraft }), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(id)
+  }, [searchDraft, filter.search, setFilter])
 
   const cats = filter.kindId != null ? categories.filter((c) => c.kindId === filter.kindId) : categories
 
@@ -27,8 +41,8 @@ export default function FilterBar() {
     <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-3">
       <input
         id="search-input"
-        value={filter.search ?? ''}
-        onChange={(e) => setFilter({ search: e.target.value })}
+        value={searchDraft}
+        onChange={(e) => setSearchDraft(e.target.value)}
         placeholder="Rechercher… (AND, OR, NOT)"
         className={`${ctrl} w-56 placeholder:text-slate-500`}
       />
@@ -78,12 +92,11 @@ export default function FilterBar() {
         className={ctrl}
       >
         <option value="">Toutes difficultés</option>
-        <option value="very_easy">⭐ Très facile</option>
-        <option value="easy">⭐⭐ Facile</option>
-        <option value="medium">⭐⭐⭐ Moyenne</option>
-        <option value="hard">⭐⭐⭐⭐ Difficile</option>
-        <option value="very_hard">⭐⭐⭐⭐⭐ Très difficile</option>
-        <option value="extreme">⭐⭐⭐⭐⭐⭐ Extrême</option>
+        {DIFFICULTY_LEVELS.map((lvl) => (
+          <option key={lvl.key} value={lvl.key}>
+            {lvl.stars} {lvl.label}
+          </option>
+        ))}
       </select>
 
       <div className="flex items-center gap-1">

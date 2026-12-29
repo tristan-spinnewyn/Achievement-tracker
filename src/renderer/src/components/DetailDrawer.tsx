@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AchievementRow, Priority } from '@shared/types'
 import { useStore } from '../store/useStore'
-import { iconUrl } from '../lib/icons'
+import AppIcon from './AppIcon'
 import { achievementExternalUrl } from '../lib/external'
 import { PRIORITY_DOT, PRIORITY_LABELS } from '../lib/priority'
 
@@ -35,8 +35,6 @@ export default function DetailDrawer() {
 
   if (selectedId == null) return null
 
-  const url = row ? iconUrl(row.iconPath) : null
-
   const addTag = () => {
     if (!row) return
     const t = tagDraft.trim()
@@ -56,15 +54,7 @@ export default function DetailDrawer() {
         ) : (
           <>
             <div className="flex items-start gap-3 border-b border-slate-800 p-4">
-              {url && (
-                <img
-                  src={url}
-                  className="h-12 w-12 rounded"
-                  onError={(e) => {
-                    e.currentTarget.style.visibility = 'hidden'
-                  }}
-                />
-              )}
+              <AppIcon path={row.iconPath} className="h-12 w-12 rounded" />
               <div className="min-w-0 flex-1">
                 <h3 className="font-bold leading-tight">{row.name}</h3>
                 <p className="text-xs text-slate-500">

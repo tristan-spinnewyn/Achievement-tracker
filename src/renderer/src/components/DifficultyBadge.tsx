@@ -1,5 +1,4 @@
 import { useStore } from '../store/useStore'
-import type { AchievementDifficulty } from '@shared/types'
 
 /**
  * Difficulty badge for an achievement
