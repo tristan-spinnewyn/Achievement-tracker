@@ -100,7 +100,7 @@ jobs:
       - name: Sign the installer for the updater
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           VERSION: ${{ steps.release_info.outputs.clean_version }}
         run: npx --no-install tauri signer sign --app-version "$VERSION" "dist/FFXIV-Achievement-Tracker-Setup-$VERSION.exe"
         shell: bash

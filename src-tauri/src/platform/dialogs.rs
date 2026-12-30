@@ -66,3 +66,34 @@ impl<R: Runtime> BackupDialogs for AppHandle<R> {
         path
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::platform::window::create_main_window;
+
+    #[tokio::test]
+    async fn answer_resolves_to_the_picked_path_or_none() {
+        let (reply, fut) = answer();
+        let expected = PathBuf::from("backup.json");
+        reply(Some(FilePath::Path(expected.clone())));
+        assert_eq!(fut.await, Some(expected));
+
+        let (reply, fut) = answer();
+        reply(None);
+        assert_eq!(fut.await, None);
+    }
+
+    #[test]
+    fn backup_dialog_builds_with_optional_folder_and_parent_window() {
+        let app = tauri::test::mock_builder()
+            .plugin(tauri_plugin_dialog::init())
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let _no_folder = backup_dialog(app.handle(), "Export", None);
+
+        create_main_window(app.handle(), None).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let _with_parent = backup_dialog(app.handle(), "Import", Some(dir.path().to_path_buf()));
+    }
+}

@@ -27,7 +27,9 @@
       "csp": {
         "default-src": "'none'",
         "script-src": "'self'",
-        "style-src": "'self' 'unsafe-inline'",
+        "style-src": "'self'",
+        "style-src-elem": "'self'",
+        "style-src-attr": "'unsafe-inline'",
         "img-src": "'self' data: asset: http://asset.localhost https://xivapi.com https://v2.xivapi.com",
         "font-src": "'self' data:",
         "connect-src": "ipc: http://ipc.localhost",
