@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { formatCountdown } from '../src/renderer/src/lib/time'
 import { nextPriority, PRIORITY_LABELS } from '../src/renderer/src/lib/priority'
 import { achievementExternalUrl, collectionExternalUrl } from '../src/renderer/src/lib/external'
+import { formatIpcError } from '../src/renderer/src/lib/errors'
 
 describe('formatCountdown', () => {
   it('formats as HH:MM:SS under 24 h and in days beyond', () => {
@@ -26,5 +27,13 @@ describe('external links', () => {
     expect(collectionExternalUrl('card' as never, 5, 'a&b c')).toBe(
       'https://ffxiv.gamerescape.com/w/index.php?search=a%26b%20c'
     )
+  })
+})
+
+describe('formatIpcError', () => {
+  it('unwraps structured CommandError objects and falls back to String()', () => {
+    expect(formatIpcError({ code: 'invalid_input', message: 'priority 9' })).toBe('priority 9')
+    expect(formatIpcError(new Error('boom'))).toBe('Error: boom')
+    expect(formatIpcError('plain')).toBe('plain')
   })
 })
