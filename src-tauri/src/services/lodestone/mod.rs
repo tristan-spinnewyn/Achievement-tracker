@@ -108,6 +108,19 @@ pub async fn scrape_achievements(
     Ok((items, pages))
 }
 
+/// Configured Lodestone character id (sanitised) and region from settings.
+pub fn configured_character(state: &AppState) -> (Option<String>, Region) {
+    let store = state.store();
+    let settings = &store.user.settings;
+    (
+        settings
+            .lodestone_character_id
+            .as_deref()
+            .and_then(extract_character_id),
+        settings.region,
+    )
+}
+
 /// On-demand sync: scrape, apply, update `lastSyncAt`, log. Failures are
 /// reported in the result (and the log); only a failed save is an error.
 pub async fn sync_lodestone(
@@ -116,17 +129,7 @@ pub async fn sync_lodestone(
     now: DateTime<Utc>,
 ) -> RepoResult<SyncResult> {
     let at = iso_timestamp(now);
-    let (character_id, region) = {
-        let store = state.store();
-        let settings = &store.user.settings;
-        (
-            settings
-                .lodestone_character_id
-                .as_deref()
-                .and_then(extract_character_id),
-            settings.region,
-        )
-    };
+    let (character_id, region) = configured_character(state);
     let Some(character_id) = character_id else {
         return record_failure(
             state,

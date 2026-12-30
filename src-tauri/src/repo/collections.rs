@@ -201,10 +201,20 @@ pub fn set_collection_owned(
     owned: bool,
     now: DateTime<Utc>,
 ) -> RepoResult<()> {
+    let key = collection_key(kind, id);
+    if !owned
+        && store
+            .user
+            .collections
+            .get(&key)
+            .is_some_and(|o| o.source == SyncSource::Lodestone)
+    {
+        return Ok(());
+    }
     if owned {
         mark_owned(store, kind, id, SyncSource::Manual, now);
     } else {
-        store.user.collections.remove(&collection_key(kind, id));
+        store.user.collections.remove(&key);
     }
     Ok(store.save_user()?)
 }

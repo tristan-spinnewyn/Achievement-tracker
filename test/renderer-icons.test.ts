@@ -29,6 +29,9 @@ describe('icons (renderer)', () => {
     )
     expect(icons.iconUrl('/ui/icon/x.tex')).toBe('https://v2.xivapi.com/api/asset?path=ui%2Ficon%2Fx.tex&format=png')
     expect(icons.iconUrl('/i/000000/1.png')).toBe('https://xivapi.com/i/000000/1.png')
+    expect(icons.iconUrl('//evil.example/x.png')).toBeNull()
+    expect(icons.iconUrl('../../etc/passwd')).toBeNull()
+    expect(icons.iconUrl('https://evil.example/x.png')).toBeNull()
   })
 
   it('iconUrlAsync resolves via IPC only once then serves the cache', async () => {

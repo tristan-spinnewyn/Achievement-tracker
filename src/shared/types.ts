@@ -1,4 +1,4 @@
-// Shared domain types used by both the main process and the renderer.
+// Shared domain types mirrored between the Rust backend and the renderer.
 
 export type Region = 'na' | 'eu' | 'fr' | 'de' | 'ja'
 export type Language = 'fr' | 'en' | 'de' | 'ja'
@@ -191,10 +191,10 @@ export type UndoableAction = {
 }
 
 /**
- * Recurrence type of a task:
- *  - `daily`   : GAME daily reset (15:00 UTC).
+ * Recurrence type of a task (fixed in UTC, see src/shared/resets.ts):
+ *  - `daily`   : game daily reset (15:00 UTC).
  *  - `weekly`  : game weekly reset (Tuesday 08:00 UTC).
- *  - `daily22` : PERSONAL daily reset at 22:00 local time.
+ *  - `daily22` : Grand Company supply reset (20:00 UTC).
  */
 export type RecurringType = 'daily' | 'weekly' | 'daily22'
 
@@ -207,6 +207,20 @@ export interface AchievementDifficulty {
   levelName: string
   color: string
   stars: string
+}
+
+export interface RankedAchievement {
+  id: number
+  name: string
+  score: number
+}
+
+export interface DifficultyStats {
+  total: number
+  byLevel: Record<DifficultyLevel, number>
+  averageScore: number
+  hardest: RankedAchievement | null
+  easiest: RankedAchievement | null
 }
 
 export interface DifficultyWeights {

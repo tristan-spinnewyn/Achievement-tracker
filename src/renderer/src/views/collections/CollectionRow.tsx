@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { CollectionItemRow } from '@shared/types'
-import { iconUrl } from '../../lib/icons'
+import AppIcon from '../../components/AppIcon'
 import { isLocked } from './shared'
 
 function SourceBadge({ row }: { row: CollectionItemRow }) {
@@ -35,7 +35,6 @@ export default function CollectionRow({
   active: boolean
   style: CSSProperties
 }) {
-  const url = iconUrl(row.iconPath)
   const acq = row.description || row.sources.join(' · ')
   const locked = isLocked(row)
   return (
@@ -53,14 +52,7 @@ export default function CollectionRow({
         title={locked ? 'Vérifié sur le Lodestone — décochage impossible' : undefined}
         className={`h-4 w-4 shrink-0 accent-emerald-500 ${locked ? 'cursor-not-allowed opacity-70' : ''}`}
       />
-      {url && (
-        <img
-          src={url}
-          loading="lazy"
-          className="h-7 w-7 shrink-0 rounded"
-          onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
-        />
-      )}
+      <AppIcon path={row.iconPath} lazy className="h-7 w-7 shrink-0 rounded" />
       <button onClick={() => onOpen(row)} className="min-w-0 flex-1 text-left">
         <div className={`truncate text-sm hover:text-white ${row.owned ? 'text-white' : 'text-slate-300'}`}>
           {row.name}

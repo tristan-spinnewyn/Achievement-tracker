@@ -15,7 +15,8 @@ use crate::models::collections::{collection_key, CollectionItem, CollectionsData
 use crate::models::difficulty::AchievementDifficulty;
 use crate::models::user::UserData;
 use crate::sanitize::user_data::{parse_user_lenient, sanitize_imported_user};
-use json_file::{atomic_write, read_json, read_json_value};
+use crate::services::backup::MAX_BACKUP_BYTES;
+use json_file::{atomic_write, read_json, read_json_value, read_json_value_bounded};
 use paths::StorePaths;
 
 pub struct Store {
@@ -133,8 +134,12 @@ impl Store {
 
 /// The Documents folder is shared with other programs: its file is treated as untrusted.
 fn restore_documents_mirror(paths: &StorePaths) -> Option<UserData> {
+    restore_documents_mirror_bounded(paths, MAX_BACKUP_BYTES)
+}
+
+fn restore_documents_mirror_bounded(paths: &StorePaths, max_bytes: u64) -> Option<UserData> {
     let path = paths.documents_backup()?;
-    let user = sanitize_imported_user(&read_json_value(&path)?)?;
+    let user = sanitize_imported_user(&read_json_value_bounded(&path, max_bytes)?)?;
     eprintln!(
         "[store] restoring from the Documents backup: {}",
         path.display()

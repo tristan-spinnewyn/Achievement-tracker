@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import {
-  SYNCABLE_COLLECTIONS,
-  type CollectionCategory,
-  type CollectionItemRow,
-  type CollectionStatus,
-  type CollectionType
+import { COLLECTION_BY_TYPE } from '@shared/collections'
+import type {
+  CollectionCategory,
+  CollectionItemRow,
+  CollectionStatus,
+  CollectionType
 } from '@shared/types'
 import { useStore } from '../store/useStore'
 import ProgressBar from './collections/ProgressBar'
@@ -15,30 +15,9 @@ import { isLocked } from './collections/shared'
 
 const ROW_H = 56
 
-const LABELS: Record<CollectionType, { title: string; lead: string }> = {
-  mount: { title: 'Montures', lead: 'Coche, ou synchronise depuis ton Lodestone.' },
-  minion: { title: 'Mascottes', lead: 'Coche, ou synchronise depuis ton Lodestone.' },
-  orchestrion: {
-    title: 'Rouleaux d’orchestrion',
-    lead: 'Suivi manuel : le Lodestone ne liste pas l’orchestrion.'
-  },
-  emote: { title: 'Emotes', lead: 'Coche, ou synchronise depuis ton Lodestone.' },
-  faceaccessory: {
-    title: 'Accessoires de visage',
-    lead: 'Coche, ou synchronise depuis ton Lodestone.'
-  },
-  fashion: { title: 'Accessoires de mode', lead: 'Suivi manuel. Coche ce que tu possèdes.' },
-  hairstyle: { title: 'Coiffures', lead: 'Suivi manuel. Coche ce que tu possèdes.' },
-  barding: { title: 'Bardes', lead: 'Suivi manuel. Coche ce que tu possèdes.' },
-  title: { title: 'Titres', lead: 'Suivi manuel. Coche ce que tu possèdes.' },
-  spell: { title: 'Magie bleue', lead: 'Suivi manuel. Coche les sorts appris.' },
-  beast: { title: 'Bestiaire de dresseur', lead: 'Suivi manuel. Coche les bêtes capturées.' },
-  tripletriad: { title: 'Cartes de Triple Triade', lead: 'Suivi manuel. Coche les cartes obtenues.' }
-}
-
 export default function CollectionsView({ type }: { type: CollectionType }) {
-  const meta = LABELS[type]
-  const canSync = SYNCABLE_COLLECTIONS.includes(type)
+  const meta = COLLECTION_BY_TYPE[type]
+  const canSync = meta.syncable
   const [rows, setRows] = useState<CollectionItemRow[]>([])
   const [categories, setCategories] = useState<CollectionCategory[]>([])
   const [progress, setProgress] = useState({ owned: 0, total: 0 })

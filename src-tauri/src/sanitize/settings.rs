@@ -4,6 +4,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::models::settings::{Language, Region, Settings, SuggestionWeights, Theme};
+use crate::sanitize::primitives::nullable_string;
 
 /// Validated subset of the settings: only known keys with the right type.
 /// `Some(None)` sets a nullable field to null.
@@ -17,15 +18,6 @@ pub struct SettingsPatch {
     pub auto_sync: Option<bool>,
     pub auto_backup_documents: Option<bool>,
     pub suggestion_weights: Option<SuggestionWeights>,
-}
-
-/// `Some(value)` when the key holds a string or null.
-fn nullable_string(value: Option<&Value>) -> Option<Option<String>> {
-    match value? {
-        Value::Null => Some(None),
-        Value::String(s) => Some(Some(s.clone())),
-        _ => None,
-    }
 }
 
 /// `Some(variant)` when the key holds one of the enum's string values.
@@ -212,5 +204,16 @@ mod tests {
         let settings = Settings::from_untrusted(&json!({ "region": "mars", "theme": "light" }));
         assert_eq!(settings.region, Region::Eu);
         assert_eq!(settings.theme, Theme::Light);
+    }
+
+    #[test]
+    fn drops_oversized_setting_strings() {
+        let too_long = "a".repeat(crate::sanitize::primitives::MAX_TEXT_LENGTH + 1);
+        let patch = sanitize_settings(&json!({
+            "lodestoneCharacterId": too_long,
+            "lastSyncAt": too_long
+        }));
+        assert_eq!(patch.lodestone_character_id, None);
+        assert_eq!(patch.last_sync_at, None);
     }
 }

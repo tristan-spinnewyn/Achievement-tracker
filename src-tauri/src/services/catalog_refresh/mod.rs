@@ -25,7 +25,7 @@ pub async fn fetch_catalog(
     let sheet = fetch_sheet(net, "Achievement", FIELDS, language.code()).await?;
     let mut parsed = ParsedCatalog::default();
     sheet.rows.iter().for_each(|row| parsed.add_row(row));
-    merge_patches(net, &mut parsed.achievements).await;
+    merge_collect_metadata(net, &mut parsed.achievements).await;
 
     parsed.kinds.sort_by_key(|k| k.order);
     parsed.categories.sort_by_key(|c| c.order);
@@ -100,19 +100,33 @@ impl ParsedCatalog {
     }
 }
 
-/// Fills in the patch of each achievement from FFXIV Collect; failures are ignored.
-async fn merge_patches(net: &Network, achievements: &mut [Achievement]) {
+/// Fills in patch and seasonal metadata from FFXIV Collect; failures are ignored.
+async fn merge_collect_metadata(net: &Network, achievements: &mut [Achievement]) {
     let Some(results) = fetch_results(net, "achievements", COLLECT_LIMIT).await else {
         return;
     };
-    let patches: HashMap<u64, &str> = results
+    let by_id: HashMap<u64, &Value> = results
         .iter()
-        .filter_map(|r| Some((r.get("id")?.as_u64()?, r.get("patch")?.as_str()?)))
+        .filter_map(|r| Some((r.get("id")?.as_u64()?, r)))
         .collect();
     for achievement in achievements {
-        achievement.patch = patches
-            .get(&u64::from(achievement.id))
-            .map(|p| (*p).to_owned());
+        let Some(meta) = by_id.get(&u64::from(achievement.id)) else {
+            continue;
+        };
+        achievement.patch = meta.get("patch").and_then(Value::as_str).map(str::to_owned);
+        let seasonal_flag = meta.get("isSeasonal").and_then(Value::as_bool);
+        let seasonal_event = meta
+            .get("seasonalEvent")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        if seasonal_flag == Some(true) || seasonal_event.is_some() {
+            achievement.is_seasonal = Some(seasonal_flag.unwrap_or(true));
+            achievement.seasonal_event = seasonal_event;
+            achievement.seasonal_end_date = meta
+                .get("seasonalEndDate")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+        }
     }
 }
 

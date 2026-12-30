@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AchievementRow } from '@shared/types'
 import { useStore } from '../store/useStore'
-import { iconUrl } from '../lib/icons'
+import AppIcon from '../components/AppIcon'
 
 export default function NewPatchView() {
   const select = useStore((s) => s.select)
@@ -107,34 +107,26 @@ export default function NewPatchView() {
           <p className="text-sm text-slate-500">Aucun haut fait pour ce patch.</p>
         ) : (
           <ul className="max-w-3xl space-y-1">
-            {rows.map((row) => {
-              const url = iconUrl(row.iconPath)
-              return (
-                <li
-                  key={row.id}
-                  className="flex items-center gap-3 rounded bg-slate-800/50 px-3 py-2"
-                >
-                  <input
-                    type="checkbox"
-                    checked={row.completed}
-                    disabled={row.completed && row.source === 'lodestone'}
-                    onChange={() => toggle(row)}
-                    title={
-                      row.completed && row.source === 'lodestone'
-                        ? 'Obtenu via le Lodestone — décochage impossible'
-                        : undefined
-                    }
-                    className={`h-4 w-4 shrink-0 accent-emerald-500 ${
-                      row.completed && row.source === 'lodestone' ? 'cursor-not-allowed opacity-70' : ''
-                    }`}
-                  />
-                  {url && (
-                    <img
-                      src={url}
-                      className="h-6 w-6 shrink-0 rounded"
-                      onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
-                    />
-                  )}
+            {rows.map((row) => (
+              <li
+                key={row.id}
+                className="flex items-center gap-3 rounded bg-slate-800/50 px-3 py-2"
+              >
+                <input
+                  type="checkbox"
+                  checked={row.completed}
+                  disabled={row.completed && row.source === 'lodestone'}
+                  onChange={() => toggle(row)}
+                  title={
+                    row.completed && row.source === 'lodestone'
+                      ? 'Obtenu via le Lodestone — décochage impossible'
+                      : undefined
+                  }
+                  className={`h-4 w-4 shrink-0 accent-emerald-500 ${
+                    row.completed && row.source === 'lodestone' ? 'cursor-not-allowed opacity-70' : ''
+                  }`}
+                />
+                <AppIcon path={row.iconPath} className="h-6 w-6 shrink-0 rounded" />
                   <button
                     onClick={() => select(row.id)}
                     className={`min-w-0 flex-1 truncate text-left text-sm hover:text-white ${
@@ -146,9 +138,8 @@ export default function NewPatchView() {
                   </button>
                   <span className="shrink-0 text-xs text-slate-600">{row.categoryName}</span>
                   <span className="shrink-0 text-xs font-medium text-amber-400">{row.points} pts</span>
-                </li>
-              )
-            })}
+              </li>
+            ))}
           </ul>
         )}
       </div>

@@ -58,7 +58,7 @@ const LEVELS: [(f64, DifficultyLevel, &str, &str, &str); 5] = [
 const EXTREME: (DifficultyLevel, &str, &str, &str) = (
     DifficultyLevel::Extreme,
     "Extrême",
-    "#1f2937",
+    "#93c5fd",
     "⭐⭐⭐⭐⭐⭐",
 );
 

@@ -6,10 +6,24 @@ use std::path::{Path, PathBuf};
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use uuid::Uuid;
 
 /// Reads a JSON file; a missing or unreadable file yields None.
 pub fn read_json_value(path: &Path) -> Option<Value> {
     read_json(path)
+}
+
+/// Reads a JSON file only when its size is at most `max_bytes`.
+pub fn read_json_value_bounded(path: &Path, max_bytes: u64) -> Option<Value> {
+    let size = fs::metadata(path).ok()?.len();
+    if size > max_bytes {
+        eprintln!(
+            "[store] ignoring {}: size {size} exceeds limit {max_bytes}",
+            path.display()
+        );
+        return None;
+    }
+    read_json_value(path)
 }
 
 /// Reads and deserializes a JSON file; a missing, unreadable or mismatched file yields None.
@@ -20,23 +34,37 @@ pub fn read_json<T: DeserializeOwned>(path: &Path) -> Option<T> {
         .ok()
 }
 
-/// Writes through a temporary file then renames it, so a crash never leaves a truncated file.
-pub fn atomic_write(path: &Path, contents: &str) -> io::Result<()> {
+/// Writes bytes through a unique temporary file then renames it, so a crash or
+/// concurrent writer never leaves a truncated or colliding file.
+pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let tmp = temporary_path(path);
-    fs::write(&tmp, contents)?;
-    fs::rename(&tmp, path)
+    fs::write(&tmp, bytes)?;
+    if let Err(err) = fs::rename(&tmp, path) {
+        let _ = fs::remove_file(&tmp);
+        return Err(err);
+    }
+    Ok(())
 }
 
-/// Copies a file through a temporary file then renames it, like [`atomic_write`].
+/// Writes text through a unique temporary file then renames it.
+pub fn atomic_write(path: &Path, contents: &str) -> io::Result<()> {
+    atomic_write_bytes(path, contents.as_bytes())
+}
+
+/// Copies a file through a unique temporary file then renames it, like [`atomic_write`].
 pub fn atomic_copy(from: &Path, to: &Path) -> io::Result<()> {
     let tmp = temporary_path(to);
     fs::copy(from, &tmp)?;
-    fs::rename(&tmp, to)
+    if let Err(err) = fs::rename(&tmp, to) {
+        let _ = fs::remove_file(&tmp);
+        return Err(err);
+    }
+    Ok(())
 }
 
 fn temporary_path(path: &Path) -> PathBuf {
     let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".tmp");
+    tmp.push(format!(".tmp.{}.{}", std::process::id(), Uuid::new_v4()));
     tmp.into()
 }
 
@@ -100,5 +128,33 @@ mod tests {
         let to = dir.path().join("to.json");
         assert!(atomic_copy(&dir.path().join("missing.json"), &to).is_err());
         assert!(!to.exists());
+    }
+
+    #[test]
+    fn read_json_value_bounded_rejects_files_above_the_limit() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("big.json");
+        fs::write(&path, r#"{"a":"1234567890"}"#).unwrap();
+
+        assert!(read_json_value_bounded(&path, 100).is_some());
+        assert_eq!(read_json_value_bounded(&path, 5), None);
+    }
+
+    #[test]
+    fn atomic_write_bytes_handles_concurrent_writers_without_leaving_temp_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("icon.png");
+        std::thread::scope(|s| {
+            for i in 0..8u8 {
+                let path = path.clone();
+                s.spawn(move || {
+                    for _ in 0..5 {
+                        let _ = atomic_write_bytes(&path, &[i; 64]);
+                    }
+                });
+            }
+        });
+        assert!(path.is_file());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 }

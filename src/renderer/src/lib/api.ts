@@ -21,6 +21,7 @@ import type {
   CollectionType,
   DashboardData,
   DifficultyLevel,
+  DifficultyStats,
   Priority,
   RecurringTask,
   RecurringType,
@@ -49,7 +50,6 @@ export const EVENTS = { navigate: 'navigate-to', updaterStatus: 'updater:status'
 type BackupResult = { ok: boolean; canceled?: boolean; path?: string; error?: string }
 type CollectionCounts = Record<CollectionType, number>
 type DifficultySummary = { id: number; score: number; level: DifficultyLevel; levelName: string; color: string; stars: string }
-type RankedAchievement = { id: number; name: string; score: number }
 
 /** Local paths become asset URLs; remote URLs and null are kept. */
 function toWebviewUrl(value: string | null, toAssetUrl: (path: string) => string): string | null {
@@ -146,14 +146,7 @@ export function createApi({ invoke, listen, toAssetUrl }: ApiTransport) {
     difficulty: {
       get: (achievementId: number) => call<AchievementDifficulty | undefined>('difficulty_get', { achievementId }),
       all: () => call<DifficultySummary[]>('difficulty_all'),
-      stats: () =>
-        call<{
-          total: number
-          byLevel: Record<DifficultyLevel, number>
-          averageScore: number
-          hardest: RankedAchievement | null
-          easiest: RankedAchievement | null
-        }>('difficulty_stats'),
+      stats: () => call<DifficultyStats>('difficulty_stats'),
       filter: (level: DifficultyLevel | null) => call<number[]>('difficulty_filter', { level }),
       sort: (direction: 'asc' | 'desc') => call<number[]>('difficulty_sort', { direction }),
       weights: () =>

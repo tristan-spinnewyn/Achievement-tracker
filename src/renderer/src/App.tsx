@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { COLLECTION_BY_VIEW, type CollectionView } from '@shared/collections'
 import { SYNCABLE_COLLECTIONS } from '@shared/types'
 import { useStore } from './store/useStore'
 import Sidebar from './components/Sidebar'
@@ -14,6 +15,16 @@ import NewPatchView from './views/NewPatchView'
 import DetailDrawer from './components/DetailDrawer'
 import LaunchAlert from './components/LaunchAlert'
 import UpdateBanner from './components/UpdateBanner'
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return (
+    target.tagName === 'INPUT' ||
+    target.tagName === 'TEXTAREA' ||
+    target.tagName === 'SELECT' ||
+    target.isContentEditable
+  )
+}
 
 function App() {
   const view = useStore((s) => s.view)
@@ -46,8 +57,19 @@ function App() {
           searchInput.focus()
           e.stopPropagation()
         }
+        return
       }
-      
+
+      // Escape: close the DetailDrawer
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        select(null)
+        return
+      }
+
+      // Never hijack editing shortcuts while the user is typing in a field.
+      if (isEditableTarget(e.target)) return
+
       // Ctrl+1 to Ctrl+9: switch view
       if ((e.ctrlKey || e.metaKey) && e.key >= '1' && e.key <= '9') {
         e.preventDefault()
@@ -56,25 +78,23 @@ function App() {
         if (index < views.length) {
           setView(views[index])
         }
+        return
       }
-      
-      // Escape: close the DetailDrawer
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        select(null)
-      }
-      
-      // Ctrl+Z : undo
+
+      // Ctrl+Z: undo
       if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
         e.preventDefault()
-        window.api.history.undo()
+        useStore.getState().undo()
+        return
       }
-      
+
       // Ctrl+Y or Ctrl+Shift+Z: redo
-      if (((e.ctrlKey || e.metaKey) && e.key === 'y') ||
-          ((e.ctrlKey || e.metaKey) && e.key === 'z' && e.shiftKey)) {
+      if (
+        ((e.ctrlKey || e.metaKey) && e.key === 'y') ||
+        ((e.ctrlKey || e.metaKey) && e.key === 'z' && e.shiftKey)
+      ) {
         e.preventDefault()
-        window.api.history.redo()
+        useStore.getState().redo()
       }
     }
 
@@ -107,6 +127,8 @@ function App() {
     }
   }, [])
 
+  const collectionDef = COLLECTION_BY_VIEW[view as CollectionView]
+
   return (
     <div className="flex h-screen overflow-hidden bg-slate-900 text-slate-100">
       <Sidebar />
@@ -124,18 +146,7 @@ function App() {
         {view === 'newpatch' && <NewPatchView />}
         {view === 'focus' && <FocusView />}
         {view === 'recurring' && <RecurringView />}
-        {view === 'mounts' && <CollectionsView type="mount" />}
-        {view === 'minions' && <CollectionsView type="minion" />}
-        {view === 'orchestrion' && <CollectionsView type="orchestrion" />}
-        {view === 'emotes' && <CollectionsView type="emote" />}
-        {view === 'faceaccessories' && <CollectionsView type="faceaccessory" />}
-        {view === 'fashion' && <CollectionsView type="fashion" />}
-        {view === 'hairstyles' && <CollectionsView type="hairstyle" />}
-        {view === 'bardings' && <CollectionsView type="barding" />}
-        {view === 'titles' && <CollectionsView type="title" />}
-        {view === 'bluemagic' && <CollectionsView type="spell" />}
-        {view === 'beasts' && <CollectionsView type="beast" />}
-        {view === 'tripletriad' && <CollectionsView type="tripletriad" />}
+        {collectionDef && <CollectionsView type={collectionDef.type} />}
         {view === 'suggestions' && <SuggestionsView />}
         {view === 'settings' && <SettingsView />}
       </div>

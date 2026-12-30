@@ -83,6 +83,7 @@ fn classification_bounds_are_continuous() {
     assert_eq!(classify(40.5).level, DifficultyLevel::Medium);
     assert_eq!(classify(80.0).level, DifficultyLevel::Hard);
     assert_eq!(classify(100.4).level, DifficultyLevel::Extreme);
+    assert_eq!(classify(100.4).color, "#93c5fd");
     let d = classify(33.333);
     assert_eq!(
         (

@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { RecurringTask } from '@shared/types'
+import AppIcon from '../../src/renderer/src/components/AppIcon'
 import { DifficultyBadge } from '../../src/renderer/src/components/DifficultyBadge'
 import Sidebar from '../../src/renderer/src/components/Sidebar'
 import LaunchAlert from '../../src/renderer/src/components/LaunchAlert'
 import { useStore } from '../../src/renderer/src/store/useStore'
+import { api } from './api'
 
 const task = (over: Partial<RecurringTask>): RecurringTask => ({
   id: 't',
@@ -137,5 +139,20 @@ describe('LaunchAlert', () => {
     render(<LaunchAlert />)
     act(() => useStore.setState({ recurring: [task({ lastCompletedAt: new Date().toISOString() })] }))
     expect(screen.getByText(/Tout est fait pour cette période/)).toBeInTheDocument()
+  })
+})
+
+describe('AppIcon', () => {
+  it('upgrades to the local asset URL returned by the Rust icon cache', async () => {
+    api().icons.getUrl.mockResolvedValueOnce('http://asset.localhost/cached_icon.png')
+    const { container } = render(<AppIcon path="ui/icon/000001.tex" className="h-6 w-6" />)
+    await waitFor(() => {
+      expect(container.querySelector('img')).toHaveAttribute('src', 'http://asset.localhost/cached_icon.png')
+    })
+  })
+
+  it('renders nothing for null or unsafe icon paths', () => {
+    const { container } = render(<AppIcon path="../../etc/passwd" className="h-6 w-6" />)
+    expect(container).toBeEmptyDOMElement()
   })
 })

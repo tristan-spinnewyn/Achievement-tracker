@@ -13,8 +13,11 @@ use tokio::task::JoinSet;
 
 use crate::net::network::Network;
 use crate::sanitize::primitives::is_safe_icon_path;
+use crate::store::json_file::atomic_write_bytes;
 
 pub const PREFETCH_CONCURRENCY: usize = 5;
+/// Cap per IPC prefetch call to prevent unbounded background fan-out.
+pub const MAX_PREFETCH_BATCH: usize = 500;
 
 /// Cache file name of an icon path: "/i/000000/000123.png" -> "000000_000123.png".
 pub fn icon_filename(icon_path: &str) -> Option<String> {
@@ -37,9 +40,16 @@ pub fn remote_asset_url(net: &Network, icon_path: &str) -> String {
         .map_or_else(|_| base.clone(), String::from)
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct IconCache {
     dir: PathBuf,
+    permits: Arc<Semaphore>,
+}
+
+impl PartialEq for IconCache {
+    fn eq(&self, other: &Self) -> bool {
+        self.dir == other.dir
+    }
 }
 
 impl IconCache {
@@ -47,6 +57,7 @@ impl IconCache {
     pub fn in_data_dir(data_dir: &Path) -> Self {
         Self {
             dir: data_dir.join("icon-cache"),
+            permits: Arc::new(Semaphore::new(PREFETCH_CONCURRENCY)),
         }
     }
 
@@ -82,7 +93,9 @@ impl IconCache {
             .get_bytes(&remote_asset_url(net, icon_path))
             .await
             .ok()?;
-        match write_atomically(&file, &bytes) {
+        let write =
+            std::fs::create_dir_all(&self.dir).and_then(|()| atomic_write_bytes(&file, &bytes));
+        match write {
             Ok(()) => Some(file),
             Err(err) => {
                 eprintln!("[icons] cannot cache {icon_path}: {err}");
@@ -91,34 +104,26 @@ impl IconCache {
         }
     }
 
-    /// Downloads the distinct safe icons, a few at a time; failures are ignored.
+    /// Downloads the distinct safe icons (capped per batch), a few at a time; failures are ignored.
     pub async fn prefetch(&self, net: &Network, icon_paths: Vec<String>, concurrency: usize) {
         let distinct: BTreeSet<String> = icon_paths
             .into_iter()
             .filter(|p| is_safe_icon_path(p))
+            .take(MAX_PREFETCH_BATCH)
             .collect();
-        let permits = Arc::new(Semaphore::new(concurrency.max(1)));
+        let batch_permits = Arc::new(Semaphore::new(concurrency.max(1)));
         let mut downloads = JoinSet::new();
         for icon_path in distinct {
-            let (cache, net, permits) = (self.clone(), net.clone(), Arc::clone(&permits));
+            let (cache, net, batch_permits) =
+                (self.clone(), net.clone(), Arc::clone(&batch_permits));
             downloads.spawn(async move {
-                let _permit = permits.acquire_owned().await;
+                let _batch = batch_permits.acquire_owned().await;
+                let _global = cache.permits.acquire().await;
                 cache.download(&net, &icon_path).await;
             });
         }
         while downloads.join_next().await.is_some() {}
     }
-}
-
-/// Writes through a temporary file so a crash never leaves a truncated icon.
-fn write_atomically(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    if let Some(dir) = file.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let mut tmp = file.as_os_str().to_owned();
-    tmp.push(".tmp");
-    std::fs::write(&tmp, bytes)?;
-    std::fs::rename(&tmp, file)
 }
 
 #[cfg(test)]
@@ -242,5 +247,52 @@ mod tests {
 
         asset.assert_async().await;
         assert!(cache.local_path("ui/icon/3.tex").is_some());
+    }
+
+    #[tokio::test]
+    async fn concurrent_downloads_of_the_same_icon_leave_no_temp_files() {
+        let mut server = mockito::Server::new_async().await;
+        server
+            .mock("GET", "/asset")
+            .match_query(Matcher::Any)
+            .with_body([137u8, 80, 78, 71])
+            .create_async()
+            .await;
+        let (cache, _dir) = cache();
+        let net = mock_network(&server.url());
+
+        let mut tasks = JoinSet::new();
+        for _ in 0..8 {
+            let (cache, net) = (cache.clone(), net.clone());
+            tasks.spawn(async move { cache.download(&net, "ui/icon/same.tex").await });
+        }
+        let mut ok = 0;
+        while let Some(res) = tasks.join_next().await {
+            if res.unwrap().is_some() {
+                ok += 1;
+            }
+        }
+        assert!(ok >= 1);
+        assert_eq!(std::fs::read_dir(&cache.dir).unwrap().count(), 1);
+    }
+
+    #[tokio::test]
+    async fn prefetch_caps_the_number_of_paths_per_call() {
+        let mut server = mockito::Server::new_async().await;
+        let asset = server
+            .mock("GET", "/asset")
+            .match_query(Matcher::Any)
+            .with_body("png")
+            .expect(MAX_PREFETCH_BATCH)
+            .create_async()
+            .await;
+        let (cache, _dir) = cache();
+        let paths: Vec<String> = (0..(MAX_PREFETCH_BATCH + 25))
+            .map(|i| format!("ui/icon/{i:06}.tex"))
+            .collect();
+
+        cache.prefetch(&mock_network(&server.url()), paths, 8).await;
+
+        asset.assert_async().await;
     }
 }

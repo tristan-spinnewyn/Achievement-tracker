@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { virtualMock } from './virtual'
 import { makeRow } from './api'
@@ -44,8 +44,9 @@ describe('FilterBar', () => {
     render(<AchievementsView />)
     const [status, kind, , difficulty, sortBy, sortDir] = screen.getAllByRole('combobox')
 
-    await user.type(screen.getByPlaceholderText('Rechercher… (AND, OR, NOT)'), 'a')
-    expect(a.setFilter).toHaveBeenCalledWith({ search: 'a' })
+    await user.type(screen.getByPlaceholderText('Rechercher… (AND, OR, NOT)'), 'abc')
+    await waitFor(() => expect(a.setFilter).toHaveBeenCalledWith({ search: 'abc' }))
+    expect(a.setFilter.mock.calls.filter(([arg]) => 'search' in arg)).toHaveLength(1)
     await user.selectOptions(status, 'todo')
     expect(a.setFilter).toHaveBeenCalledWith({ status: 'todo' })
     await user.selectOptions(kind, '2')

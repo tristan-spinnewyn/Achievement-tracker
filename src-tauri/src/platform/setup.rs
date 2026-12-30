@@ -49,10 +49,10 @@ pub fn setup<R: Runtime>(app: &mut App<R>) -> Result<(), Box<dyn Error>> {
         .ok()
         .map(|dir| Snapshots::in_dir(&dir.join("resources")));
     let icons = IconCache::in_data_dir(&paths.data_dir);
-    // The webview may load cached icons through `asset:`, and nothing else.
+    // The webview may load cached icons (flat files) through `asset:`, and nothing else.
     std::fs::create_dir_all(icons.dir())?;
     app.asset_protocol_scope()
-        .allow_directory(icons.dir(), true)?;
+        .allow_directory(icons.dir(), false)?;
     let state = AppState::load(paths, snapshots.as_ref())?;
     let net = Network::default();
     prefetch_startup_icons(&state, &icons, &net);
@@ -124,5 +124,29 @@ fn start_recurring_notifications<R: Runtime>(app: &AppHandle<R>) {
                 notify_at_next_reset(&state, &*notifier, kind, &Utc::now).await;
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn take_over_electron_data_returns_none_when_nothing_to_migrate_or_on_error() {
+        let root = tempfile::tempdir().unwrap();
+        let paths = StorePaths {
+            data_dir: root.path().join("data"),
+            documents_dir: None,
+        };
+        assert_eq!(
+            take_over_electron_data(&root.path().join("missing"), &paths),
+            None
+        );
+
+        let electron = root.path().join("electron");
+        std::fs::create_dir_all(&electron).unwrap();
+        std::fs::write(electron.join("userdata.json"), r#"{"settings":{}}"#).unwrap();
+        let migrated = take_over_electron_data(&electron, &paths).unwrap();
+        assert_eq!(migrated.copied, ["userdata.json"]);
     }
 }

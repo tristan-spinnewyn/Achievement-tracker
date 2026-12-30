@@ -168,3 +168,48 @@ fn lenient_parse_falls_back_per_section_instead_of_rejecting() {
 fn lenient_parse_of_a_non_object_yields_empty_user_data() {
     assert_eq!(parse_user_lenient(&json!(42)), UserData::default());
 }
+
+#[test]
+fn bounds_imported_text_lengths_and_collection_sizes() {
+    let too_long = "a".repeat(crate::sanitize::primitives::MAX_TEXT_LENGTH + 1);
+    let many_logs: Vec<_> = (0..120)
+        .map(|i| json!({ "at": format!("2026-01-{i}"), "ok": true, "message": "ok" }))
+        .collect();
+    let many_undo: Vec<_> = (0..120)
+        .map(|i| json!({ "type": "setNote", "achievementId": i + 1, "previousData": {}, "newData": {} }))
+        .collect();
+    let many_tags: Vec<_> = (0..150).map(|i| json!(format!("tag-{i}"))).collect();
+
+    let user = sanitize_imported_user(&json!({
+        "progress": {},
+        "userMeta": {
+            "1": { "achievementId": 1, "priority": 9, "note": too_long, "deadline": too_long }
+        },
+        "tagsByAchievement": {
+            "1": ["ok", too_long],
+            "2": many_tags
+        },
+        "recurringTasks": [
+            { "id": "ok", "name": "Roulette", "type": "daily" },
+            { "id": "huge", "name": too_long, "type": "daily" }
+        ],
+        "syncLog": many_logs,
+        "undoStack": many_undo,
+        "redoStack": many_undo
+    }))
+    .unwrap();
+
+    assert_eq!(user.user_meta["1"].priority, 0);
+    assert_eq!(user.user_meta["1"].note, None);
+    assert_eq!(user.user_meta["1"].deadline, None);
+    assert_eq!(user.tags_by_achievement["1"], ["ok"]);
+    assert_eq!(
+        user.tags_by_achievement["2"].len(),
+        MAX_TAGS_PER_ACHIEVEMENT
+    );
+    assert_eq!(user.recurring_tasks.len(), 1);
+    assert_eq!(user.recurring_tasks[0].id, "ok");
+    assert_eq!(user.sync_log.len(), crate::repo::settings::MAX_SYNC_LOG);
+    assert_eq!(user.undo_stack.len(), crate::repo::history::MAX_HISTORY);
+    assert_eq!(user.redo_stack.len(), crate::repo::history::MAX_HISTORY);
+}

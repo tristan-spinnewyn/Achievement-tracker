@@ -6,6 +6,15 @@ use serde_json::Value;
 pub const MAX_TEXT_LENGTH: usize = 10_000;
 const MAX_ICON_PATH_LENGTH: usize = 256;
 
+/// `Some(None)` for null, `Some(Some(s))` for a bounded string, None otherwise.
+pub fn nullable_string(value: Option<&Value>) -> Option<Option<String>> {
+    match value? {
+        Value::Null => Some(None),
+        Value::String(s) if s.chars().count() <= MAX_TEXT_LENGTH => Some(Some(s.clone())),
+        _ => None,
+    }
+}
+
 /// An achievement id is a positive integer.
 pub fn is_achievement_id(value: &Value) -> bool {
     value

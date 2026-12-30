@@ -1,17 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { DifficultyLevel } from '@shared/types'
+import { DIFFICULTY_LEVELS } from '@shared/difficulty'
+import type { DifficultyStats } from '@shared/types'
 import { useStore } from '../../store/useStore'
 import { sectionClass } from './shared'
-
-/** Display metadata of difficulty levels (aligned with difficulty.ts). */
-const DIFFICULTY_LEVELS: { key: DifficultyLevel; label: string; color: string }[] = [
-  { key: 'very_easy', label: 'Très facile', color: '#22c55e' },
-  { key: 'easy', label: 'Facile', color: '#84cc16' },
-  { key: 'medium', label: 'Moyenne', color: '#eab308' },
-  { key: 'hard', label: 'Difficile', color: '#f97316' },
-  { key: 'very_hard', label: 'Très difficile', color: '#ef4444' },
-  { key: 'extreme', label: 'Extrême', color: '#64748b' }
-]
 
 /** Labels of achievement kinds (kindId) for the weights view. */
 const KIND_LABELS: Record<number, string> = {
@@ -25,14 +16,6 @@ const KIND_LABELS: Record<number, string> = {
   11: 'Exploration',
   12: 'Grandes compagnies',
   13: 'Legacy'
-}
-
-type DifficultyStats = {
-  total: number
-  byLevel: Record<DifficultyLevel, number>
-  averageScore: number
-  hardest: { id: number; name: string; score: number } | null
-  easiest: { id: number; name: string; score: number } | null
 }
 
 export default function DifficultySection() {
