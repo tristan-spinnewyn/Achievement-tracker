@@ -4,7 +4,12 @@ import userEvent from '@testing-library/user-event'
 import { api, makeDashboard, makeRow } from './api'
 
 /** Canvas is not available in jsdom: capture what the chart receives instead. */
-const chart = vi.hoisted(() => ({ props: null as null | { data: any; options: any } }))
+const chart = vi.hoisted(() => ({
+  props: null as null | {
+    data: { labels: unknown[]; datasets: { data: unknown[] }[] }
+    options: { plugins: { tooltip: { callbacks: { label: (ctx: { dataset: { label?: string }; raw: unknown }) => string } } } }
+  }
+}))
 vi.mock('react-chartjs-2', () => ({
   Line: (props: { data: unknown; options: unknown }) => {
     chart.props = props as never

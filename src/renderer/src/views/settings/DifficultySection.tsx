@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { DIFFICULTY_LEVELS } from '@shared/difficulty'
 import type { DifficultyStats } from '@shared/types'
 import { useStore } from '../../store/useStore'
@@ -23,14 +23,14 @@ export default function DifficultySection() {
   const [diffWeights, setDiffWeights] = useState<Record<number, number> | null>(null)
   const [recalculating, setRecalculating] = useState(false)
 
-  const loadDifficulty = async () => {
+  const loadDifficulty = useCallback(async () => {
     setDiffStats(await window.api.difficulty.stats())
     setDiffWeights((await window.api.difficulty.weights()).kind)
-  }
+  }, [])
 
   useEffect(() => {
     loadDifficulty()
-  }, [])
+  }, [loadDifficulty])
 
   const recalcDifficulty = async () => {
     setRecalculating(true)
