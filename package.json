@@ -36,7 +36,7 @@
     "@tauri-apps/api": "^2.13.0",
     "chart.js": "^4.6.3",
     "react": "^19.3.1",
-    "react-chartjs-2": "^5.2.0",
+    "react-chartjs-2": "^6.0.0",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.1"
   },
