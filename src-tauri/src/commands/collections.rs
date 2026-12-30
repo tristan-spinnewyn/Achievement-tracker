@@ -168,7 +168,7 @@ mod tests {
 
         assert_eq!(
             serde_json::to_value(err).unwrap(),
-            "XIVAPI HTTP 404 (Mount)"
+            serde_json::json!({ "code": "external_service", "message": "XIVAPI HTTP 404 (Mount)" })
         );
         assert_eq!(t.state().store().collections.items.len(), 4);
     }

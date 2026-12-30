@@ -175,7 +175,7 @@ mod tests {
         let err = achievements_set_priority(t.state(), 1, 9).unwrap_err();
         assert_eq!(
             serde_json::to_value(err).unwrap(),
-            "invalid input: priority 9"
+            serde_json::json!({ "code": "invalid_input", "message": "invalid input: priority 9" })
         );
         assert!(achievements_set_completion(t.state(), 0, true).is_err());
     }

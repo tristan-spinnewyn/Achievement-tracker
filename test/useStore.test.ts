@@ -211,10 +211,14 @@ describe('useStore: actions', () => {
     expect(api.achievements.list).toHaveBeenCalledTimes(1)
   })
 
-  it('captures IPC errors from mutation actions into store.error', async () => {
+  it('captures IPC errors (Error or structured CommandError) from mutation actions into store.error', async () => {
     const { useStore } = await load()
     api.achievements.setPriority.mockRejectedValueOnce(new Error('disk full'))
     await useStore.getState().setPriority(1, 2)
     expect(useStore.getState().error).toContain('disk full')
+
+    api.recurring.add.mockRejectedValueOnce({ code: 'invalid_input', message: 'task name too long' })
+    await useStore.getState().addRecurring({ name: 'x', type: 'daily' })
+    expect(useStore.getState().error).toBe('task name too long')
   })
 })

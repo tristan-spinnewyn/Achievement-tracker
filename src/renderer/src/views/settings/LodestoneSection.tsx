@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Region, Settings, SyncLogEntry, SyncResult } from '@shared/types'
 import { SYNCABLE_COLLECTIONS } from '@shared/types'
 import { useStore } from '../../store/useStore'
@@ -18,11 +18,12 @@ export default function LodestoneSection({ settings, onUpdate, onSynced, logVers
   const [syncing, setSyncing] = useState(false)
   const [result, setResult] = useState<SyncResult | null>(null)
 
-  const loadLog = async () => setLog(await window.api.lodestone.syncLog())
+  const loadLog = useCallback(async () => setLog(await window.api.lodestone.syncLog()), [])
 
   useEffect(() => {
+    void logVersion
     loadLog()
-  }, [logVersion])
+  }, [logVersion, loadLog])
 
   const sync = async () => {
     setSyncing(true)

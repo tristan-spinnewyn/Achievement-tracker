@@ -123,7 +123,7 @@ mod tests {
 
         assert_eq!(
             serde_json::to_value(err).unwrap(),
-            "XIVAPI HTTP 404 (Achievement)"
+            json!({ "code": "external_service", "message": "XIVAPI HTTP 404 (Achievement)" })
         );
         assert_eq!(t.state().store().catalog.achievements.len(), 3);
     }

@@ -15,6 +15,7 @@ export default function BackupSection({ settings, onUpdate, onImported }: Props)
 
   // Every settings save rewrites the mirror file: refresh its info whenever settings change.
   useEffect(() => {
+    void settings
     window.api.data
       .autoBackupInfo()
       .then(setAutoBackup)

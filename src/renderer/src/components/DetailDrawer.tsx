@@ -7,7 +7,7 @@ import { PRIORITY_DOT, PRIORITY_LABELS } from '../lib/priority'
 
 export default function DetailDrawer() {
   const selectedId = useStore((s) => s.selectedId)
-  const rows = useStore((s) => s.rows)
+  const dataVersion = useStore((s) => s.dataVersion)
   const select = useStore((s) => s.select)
   const toggleCompletion = useStore((s) => s.toggleCompletion)
   const setPriority = useStore((s) => s.setPriority)
@@ -23,6 +23,7 @@ export default function DetailDrawer() {
   const [tagDraft, setTagDraft] = useState('')
 
   useEffect(() => {
+    void dataVersion
     if (selectedId == null) {
       setRow(null)
       return
@@ -31,7 +32,7 @@ export default function DetailDrawer() {
       setRow(r)
       setNoteDraft(r?.note ?? '')
     })
-  }, [selectedId, rows])
+  }, [selectedId, dataVersion])
 
   if (selectedId == null) return null
 

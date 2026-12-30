@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { COLLECTION_BY_TYPE } from '@shared/collections'
 import type {
@@ -57,7 +57,7 @@ export default function CollectionsView({ type }: { type: CollectionType }) {
     return () => clearTimeout(id)
   }, [query])
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     const [r, p] = await Promise.all([
       window.api.collections.list({ type, search, status, categoryId, patch }),
@@ -66,12 +66,11 @@ export default function CollectionsView({ type }: { type: CollectionType }) {
     setRows(r)
     setProgress({ owned: p.owned, total: p.total })
     setLoading(false)
-  }
+  }, [type, search, status, categoryId, patch])
 
   useEffect(() => {
     load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, search, status, categoryId, patch])
+  }, [load])
 
   const toggle = async (row: CollectionItemRow) => {
     if (isLocked(row)) return // verified on the Lodestone: unchecking is not allowed

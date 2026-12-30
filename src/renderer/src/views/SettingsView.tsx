@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Settings } from '@shared/types'
 import { useStore } from '../store/useStore'
 import LodestoneSection from './settings/LodestoneSection'
@@ -15,15 +15,15 @@ export default function SettingsView() {
   const [collRefreshing, setCollRefreshing] = useState(false)
   const [logVersion, setLogVersion] = useState(0)
 
-  const loadCollStatus = async () => {
+  const loadCollStatus = useCallback(async () => {
     const s = await window.api.collections.status()
     setCollStatus({ counts: s.counts, generatedAt: s.generatedAt })
-  }
+  }, [])
 
   useEffect(() => {
     window.api.settings.get().then(setSettings)
     loadCollStatus()
-  }, [])
+  }, [loadCollStatus])
 
   const update = async (patch: Partial<Settings>) => {
     setSettings(await window.api.settings.update(patch))

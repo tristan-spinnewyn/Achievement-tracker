@@ -74,7 +74,7 @@ function App() {
       if ((e.ctrlKey || e.metaKey) && e.key >= '1' && e.key <= '9') {
         e.preventDefault()
         const views: View[] = ['dashboard', 'achievements', 'focus', 'recurring', 'suggestions', 'settings']
-        const index = parseInt(e.key) - 1
+        const index = parseInt(e.key, 10) - 1
         if (index < views.length) {
           setView(views[index])
         }

@@ -1,6 +1,6 @@
 ﻿import { describe, it, expect } from 'vitest'
-import { readFileSync, existsSync } from 'fs'
-import { resolve } from 'path'
+import { readFileSync, existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import type { CollectionsSnapshot, CatalogSnapshot } from '@shared/types'
 import { collectionExternalUrl } from '../src/renderer/src/lib/external'
 

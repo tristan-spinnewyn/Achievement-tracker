@@ -5,9 +5,9 @@
  *
  * Run: node scripts/make-icon.cjs
  */
-const zlib = require('zlib')
-const { writeFileSync, mkdirSync } = require('fs')
-const { resolve, dirname } = require('path')
+const zlib = require('node:zlib')
+const { writeFileSync, mkdirSync } = require('node:fs')
+const { resolve, dirname } = require('node:path')
 
 const SIZES = [16, 24, 32, 48, 64, 128, 256]
 const SS = 4 // supersampling (anti-aliasing)

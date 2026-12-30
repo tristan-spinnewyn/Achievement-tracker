@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   DndContext,
   closestCenter,
@@ -70,14 +70,15 @@ function FocusItem({
 export default function FocusView() {
   const [items, setItems] = useState<AchievementRow[]>([])
   const select = useStore((s) => s.select)
-  const rows = useStore((s) => s.rows)
+  const dataVersion = useStore((s) => s.dataVersion)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
 
-  const load = async () => setItems(await window.api.achievements.focusList())
-  // Also reload when the data changes (e.g. priority changed from the detail panel).
+  const load = useCallback(async () => setItems(await window.api.achievements.focusList()), [])
+  // Also reload when data changes (e.g. priority changed from the detail panel).
   useEffect(() => {
+    void dataVersion
     load()
-  }, [rows])
+  }, [dataVersion, load])
 
   const onDragEnd = async (e: DragEndEvent) => {
     const { active, over } = e

@@ -95,4 +95,16 @@ mod tests {
         assert!(!icon.display().to_string().starts_with(r"\\?\"));
         assert_eq!(toast_icon(&dir.path().join("missing")), None);
     }
+
+    #[test]
+    fn constructs_a_notifier_with_the_dev_app_id_in_tests() {
+        let app = tauri::test::mock_app();
+        let notifier = DesktopNotifier::new(app.handle());
+        #[cfg(windows)]
+        assert_eq!(
+            notifier.app_id,
+            tauri_winrt_notification::Toast::POWERSHELL_APP_ID
+        );
+        assert!(notifier.icon.is_none());
+    }
 }
